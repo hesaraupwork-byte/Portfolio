@@ -20,7 +20,7 @@ export default function ProjectsGrid() {
   }, [projects, activeCategory]);
 
   return (
-    <section id="projects" className="w-full min-w-0 py-10 sm:py-12">
+    <section id="projects" className="w-full min-w-0 py-4 sm:py-6">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -36,7 +36,7 @@ export default function ProjectsGrid() {
         <div className="panel-notch top-0 right-0" />
         <div className="panel-notch bottom-0 left-0 rotate-180" />
 
-        <div className="mx-auto max-w-6xl px-6 pt-8 pb-36 sm:px-12 sm:pt-10 sm:pb-40">
+        <div className="mx-auto max-w-6xl px-6 pt-6 pb-24 sm:px-12 sm:pt-8 sm:pb-28">
           <h2 className="flex items-baseline gap-2.5 whitespace-nowrap font-extrabold leading-none tracking-tight uppercase sm:gap-4">
             <span className="text-[clamp(1.15rem,3.8vw,2.6rem)] text-black">
               selected

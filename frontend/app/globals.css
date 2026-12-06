@@ -97,10 +97,10 @@ html {
 }
 
 .folded-panel {
-  --r: 120px;
+  --r: 64px;
   background: #ffffff;
   border-radius: var(--r) 0;
-  padding-block: 56px;
+  padding-block: 20px;
   -webkit-mask-image:
     radial-gradient(circle var(--r) at 100% 10px, transparent calc(var(--r) - 3px), #000 var(--r)),
     radial-gradient(circle var(--r) at 0 100%, transparent calc(var(--r) - 3px), #000 var(--r));
@@ -111,6 +111,12 @@ html {
   mask-repeat: no-repeat;
   -webkit-mask-composite: source-in, source-over;
   mask-composite: intersect, add;
+}
+
+@media (min-width: 640px) {
+  .folded-panel {
+    --r: 120px;
+  }
 }
 
 .inverted-radius {
