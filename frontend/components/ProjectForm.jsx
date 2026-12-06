@@ -6,8 +6,27 @@ import {
   HiOutlinePhoto,
   HiOutlineXMark,
 } from 'react-icons/hi2';
-import { projectsAPI } from '@/lib/api';
+import { adminAPI, projectsAPI } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
+
+async function uploadToCloudinary(file, resourceType, sig) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('api_key', sig.apiKey);
+  fd.append('timestamp', String(sig.timestamp));
+  fd.append('signature', sig.signature);
+  fd.append('folder', sig.folder);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${sig.cloudName}/${resourceType}/upload`,
+    { method: 'POST', body: fd }
+  );
+  const data = await res.json();
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data.error?.message || `Failed to upload ${file.name}`);
+  }
+  return { url: data.secure_url, publicId: data.public_id };
+}
 
 const emptyForm = {
   title: '',
@@ -60,6 +79,7 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [statusLabel, setStatusLabel] = useState('');
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
@@ -92,26 +112,52 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
     }
 
     setSaving(true);
+    setStatusLabel('Preparing…');
     try {
-      const formData = new FormData();
-      Object.entries(form).forEach(([key, value]) => formData.append(key, value));
-      if (file) formData.append('image', file);
-      galleryFiles.forEach((f) => formData.append('gallery', f));
-      videoFiles.forEach((f) => formData.append('videos', f));
+      const hasFiles = Boolean(file) || galleryFiles.length > 0 || videoFiles.length > 0;
+      let coverUpload = null;
+      let uploadedImages = [];
+      let uploadedVideos = [];
+
+      if (hasFiles) {
+        setStatusLabel('Uploading media…');
+        const sig = await adminAPI.getUploadSignature(adminKey);
+
+        const [coverRes, galleryRes, videoRes] = await Promise.all([
+          file ? uploadToCloudinary(file, 'image', sig) : Promise.resolve(null),
+          Promise.all(galleryFiles.map((f) => uploadToCloudinary(f, 'image', sig))),
+          Promise.all(videoFiles.map((f) => uploadToCloudinary(f, 'video', sig))),
+        ]);
+
+        coverUpload = coverRes;
+        uploadedImages = galleryRes;
+        uploadedVideos = videoRes;
+      }
+
+      setStatusLabel('Saving project…');
+      const payload = {
+        ...form,
+        ...(coverUpload
+          ? { imageUrl: coverUpload.url, imagePublicId: coverUpload.publicId }
+          : {}),
+        images: uploadedImages,
+        videos: uploadedVideos,
+      };
 
       const result = editingProject
-        ? await projectsAPI.update(editingProject._id, formData, adminKey)
-        : await projectsAPI.create(formData, adminKey);
+        ? await projectsAPI.update(editingProject._id, payload, adminKey)
+        : await projectsAPI.create(payload, adminKey);
 
       if (result?._id) {
         onDone();
       } else {
         setError(result?.message || 'Failed to save project');
       }
-    } catch {
-      setError('Failed to save project');
+    } catch (err) {
+      setError(err?.message || 'Failed to save project');
     } finally {
       setSaving(false);
+      setStatusLabel('');
     }
   };
 
@@ -263,7 +309,7 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
           disabled={saving}
           className="rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-colors hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? statusLabel || 'Saving…' : 'Save'}
         </button>
         <button
           type="button"

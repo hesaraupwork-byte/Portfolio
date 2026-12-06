@@ -11,20 +11,26 @@ export const projectsAPI = {
     return res.json();
   },
 
-  create: async (formData, adminKey) => {
+  create: async (payload, adminKey) => {
+    const isFormData = payload instanceof FormData;
     const res = await fetch(`${API_URL}/api/projects`, {
       method: 'POST',
-      headers: { 'x-admin-key': adminKey },
-      body: formData
+      headers: isFormData
+        ? { 'x-admin-key': adminKey }
+        : { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+      body: isFormData ? payload : JSON.stringify(payload),
     });
     return res.json();
   },
 
-  update: async (id, formData, adminKey) => {
+  update: async (id, payload, adminKey) => {
+    const isFormData = payload instanceof FormData;
     const res = await fetch(`${API_URL}/api/projects/${id}`, {
       method: 'PUT',
-      headers: { 'x-admin-key': adminKey },
-      body: formData
+      headers: isFormData
+        ? { 'x-admin-key': adminKey }
+        : { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+      body: isFormData ? payload : JSON.stringify(payload),
     });
     return res.json();
   },
@@ -56,5 +62,17 @@ export const adminAPI = {
       headers: { 'x-admin-key': adminKey }
     });
     return res;
+  },
+
+  getUploadSignature: async (adminKey) => {
+    const res = await fetch(`${API_URL}/api/admin/upload-signature`, {
+      method: 'POST',
+      headers: { 'x-admin-key': adminKey }
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || 'Could not authorize media upload');
+    }
+    return res.json();
   }
 };

@@ -10,7 +10,13 @@ const app = express();
 connectDB();
 
 // Middlewares
-app.use(cors());
+const corsOptions = {
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'x-admin-key'],
+};
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 
 // Import Routes
@@ -31,6 +37,14 @@ app.get('/health', (req, res) => {
     database: states[mongoose.connection.readyState] || 'UNKNOWN',
     timestamp: new Date()
   });
+});
+
+// Error Handler (ensures CORS headers remain intact on Multer/runtime errors)
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  console.error('Unhandled Error:', err.message);
+  const status = err.name === 'MulterError' ? 400 : err.status || 500;
+  res.status(status).json({ message: err.message || 'Server error' });
 });
 
 // Setup Port

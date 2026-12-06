@@ -32,11 +32,35 @@ exports.getProject = async (req, res) => {
   }
 };
 
+const parseTags = (tags) => {
+  if (Array.isArray(tags)) return tags.map((tag) => String(tag).trim()).filter(Boolean);
+  if (typeof tags === 'string') return tags.split(',').map((tag) => tag.trim()).filter(Boolean);
+  return [];
+};
+
+const normalizeMediaList = (items) => {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item) => item && item.url && item.publicId)
+    .map((item) => ({ url: item.url, publicId: item.publicId }));
+};
+
 // @route   POST /api/projects
-// @desc    Create a new project with an uploaded image
+// @desc    Create a new project (supports both multipart files and direct Cloudinary JSON URLs)
 // @access  Private (admin key)
 exports.createProject = async (req, res) => {
-  const { title, description, category, tags, projectUrl, order } = req.body;
+  const {
+    title,
+    description,
+    category,
+    tags,
+    projectUrl,
+    order,
+    imageUrl,
+    imagePublicId,
+    images: bodyImages,
+    videos: bodyVideos,
+  } = req.body;
   const coverFile = req.files?.image?.[0];
   const galleryFiles = req.files?.gallery || [];
   const videoFiles = [...(req.files?.videos || []), ...(req.files?.video || [])];
@@ -45,34 +69,49 @@ exports.createProject = async (req, res) => {
     return res.status(400).json({ message: 'Please provide title and description' });
   }
 
-  if (!coverFile) {
+  if (!coverFile && (!imageUrl || !imagePublicId)) {
     return res.status(400).json({ message: 'Please upload a project image' });
   }
 
   try {
-    const uploadResult = await cloudinary.uploadBuffer(coverFile.buffer);
+    const coverData = coverFile
+      ? await cloudinary.uploadBuffer(coverFile.buffer).then((r) => ({
+          url: r.secure_url,
+          publicId: r.public_id,
+        }))
+      : { url: imageUrl, publicId: imagePublicId };
+
     const galleryResults = await Promise.all(
       galleryFiles.map((file) => cloudinary.uploadBuffer(file.buffer))
     );
+    const uploadedImages = [
+      ...normalizeMediaList(bodyImages),
+      ...galleryResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
+    ];
+
     const videoResults = await Promise.all(
       videoFiles.map((file) =>
         cloudinary.uploadBuffer(file.buffer, { resource_type: 'video' })
       )
     );
+    const uploadedVideos = [
+      ...normalizeMediaList(bodyVideos),
+      ...videoResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
+    ];
 
     const project = new Project({
       title,
       description,
       category,
-      tags: tags ? tags.split(',').map((tag) => tag.trim()).filter(Boolean) : [],
+      tags: parseTags(tags),
       projectUrl,
       order: order || 0,
-      imageUrl: uploadResult.secure_url,
-      imagePublicId: uploadResult.public_id,
-      images: galleryResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
-      videoUrl: videoResults[0]?.secure_url,
-      videoPublicId: videoResults[0]?.public_id,
-      videos: videoResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
+      imageUrl: coverData.url,
+      imagePublicId: coverData.publicId,
+      images: uploadedImages,
+      videoUrl: uploadedVideos[0]?.url,
+      videoPublicId: uploadedVideos[0]?.publicId,
+      videos: uploadedVideos,
     });
 
     await project.save();
@@ -84,10 +123,21 @@ exports.createProject = async (req, res) => {
 };
 
 // @route   PUT /api/projects/:id
-// @desc    Update a project, optionally replacing its image
+// @desc    Update a project, optionally replacing its cover image or appending gallery/videos
 // @access  Private (admin key)
 exports.updateProject = async (req, res) => {
-  const { title, description, category, tags, projectUrl, order } = req.body;
+  const {
+    title,
+    description,
+    category,
+    tags,
+    projectUrl,
+    order,
+    imageUrl,
+    imagePublicId,
+    images: bodyImages,
+    videos: bodyVideos,
+  } = req.body;
   const coverFile = req.files?.image?.[0];
   const galleryFiles = req.files?.gallery || [];
   const videoFiles = [...(req.files?.videos || []), ...(req.files?.video || [])];
@@ -103,7 +153,7 @@ exports.updateProject = async (req, res) => {
     if (description) project.description = description;
     if (category !== undefined) project.category = category;
     if (tags !== undefined) {
-      project.tags = tags.split(',').map((tag) => tag.trim()).filter(Boolean);
+      project.tags = parseTags(tags);
     }
     if (projectUrl !== undefined) project.projectUrl = projectUrl;
     if (order !== undefined) project.order = order;
@@ -116,6 +166,20 @@ exports.updateProject = async (req, res) => {
       await cloudinary.uploader.destroy(oldPublicId).catch((err) => {
         console.error('Cloudinary Cleanup Error:', err.message);
       });
+    } else if (imageUrl && imagePublicId && imagePublicId !== project.imagePublicId) {
+      const oldPublicId = project.imagePublicId;
+      project.imageUrl = imageUrl;
+      project.imagePublicId = imagePublicId;
+      if (oldPublicId) {
+        await cloudinary.uploader.destroy(oldPublicId).catch((err) => {
+          console.error('Cloudinary Cleanup Error:', err.message);
+        });
+      }
+    }
+
+    const bodyGallery = normalizeMediaList(bodyImages);
+    if (bodyGallery.length > 0) {
+      project.images.push(...bodyGallery);
     }
 
     if (galleryFiles.length > 0) {
@@ -127,24 +191,31 @@ exports.updateProject = async (req, res) => {
       );
     }
 
-    if (videoFiles.length > 0) {
-      const videoResults = await Promise.all(
-        videoFiles.map((file) =>
-          cloudinary.uploadBuffer(file.buffer, { resource_type: 'video' })
-        )
-      );
+    const bodyVideoList = normalizeMediaList(bodyVideos);
+    const uploadedVideoFiles =
+      videoFiles.length > 0
+        ? await Promise.all(
+            videoFiles.map((file) =>
+              cloudinary.uploadBuffer(file.buffer, { resource_type: 'video' })
+            )
+          )
+        : [];
+    const newVideos = [
+      ...bodyVideoList,
+      ...uploadedVideoFiles.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
+    ];
+
+    if (newVideos.length > 0) {
       if (project.videoUrl && project.videos.length === 0) {
         project.videos.push({
           url: project.videoUrl,
           publicId: project.videoPublicId,
         });
       }
-      project.videos.push(
-        ...videoResults.map((r) => ({ url: r.secure_url, publicId: r.public_id }))
-      );
+      project.videos.push(...newVideos);
       if (!project.videoUrl) {
-        project.videoUrl = videoResults[0].secure_url;
-        project.videoPublicId = videoResults[0].public_id;
+        project.videoUrl = newVideos[0].url;
+        project.videoPublicId = newVideos[0].publicId;
       }
     }
 
