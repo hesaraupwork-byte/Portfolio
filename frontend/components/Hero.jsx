@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import { FaVideo } from 'react-icons/fa6';
 import WebGLErrorBoundary from './WebGLErrorBoundary';
-import HeroShatterVideo from './HeroShatterVideo';
 import { FILL_HOVER } from '@/lib/hoverFill';
 
-const HERO_VIDEO_SRC = '/hero-video.mp4';
+const HERO_IMAGE_SRC = '/hero-portrait.png';
+const DEFAULT_LIGHT = { x: 42, y: 36 };
 
 const HeroScene = dynamic(() => import('./HeroScene'), { ssr: false });
 
@@ -31,7 +30,9 @@ async function hasWebGL() {
 
 export default function Hero() {
   const [canRender3D, setCanRender3D] = useState(false);
-  const [videoOk, setVideoOk] = useState(null); // null = checking, true = ok, false = missing
+  const portraitRef = useRef(null);
+  const lightTargetRef = useRef({ ...DEFAULT_LIGHT });
+  const lightCurrentRef = useRef({ ...DEFAULT_LIGHT });
 
   useEffect(() => {
     let cancelled = false;
@@ -44,17 +45,43 @@ export default function Hero() {
   }, []);
 
   useEffect(() => {
-    const probe = document.createElement('video');
-    probe.muted = true;
-    probe.oncanplay = () => setVideoOk(true);
-    probe.onerror = () => setVideoOk(false);
-    probe.src = HERO_VIDEO_SRC;
+    let rafId;
+
+    const tick = () => {
+      const cur = lightCurrentRef.current;
+      const target = lightTargetRef.current;
+      cur.x += (target.x - cur.x) * 0.14;
+      cur.y += (target.y - cur.y) * 0.14;
+
+      if (portraitRef.current) {
+        portraitRef.current.style.setProperty('--lx', `${cur.x.toFixed(2)}%`);
+        portraitRef.current.style.setProperty('--ly', `${cur.y.toFixed(2)}%`);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, []);
+
+  const handlePortraitMouseMove = (e) => {
+    const el = portraitRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
+    lightTargetRef.current = { x, y };
+  };
+
+  const handlePortraitMouseLeave = () => {
+    lightTargetRef.current = { ...DEFAULT_LIGHT };
+  };
 
   return (
     <section
       id="home"
-      className="relative flex min-h-screen items-center overflow-hidden px-6 pt-20 pb-8"
+      className="relative flex min-h-screen items-center overflow-hidden px-6 pt-20 pb-4"
     >
       {canRender3D && (
         <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-full opacity-70 lg:w-1/2">
@@ -118,19 +145,43 @@ export default function Hero() {
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="relative mx-auto aspect-[4/5] w-full max-w-[16rem] overflow-hidden rounded-2xl border border-[var(--accent)]/40 bg-white/[0.03] shadow-[0_0_22px_-6px_rgba(57,255,20,0.35)] sm:max-w-[20rem]"
+          className="relative mx-auto flex w-full max-w-[24rem] items-center justify-center sm:max-w-[28rem] lg:mr-0 lg:ml-auto lg:max-w-none lg:justify-end"
         >
-          {videoOk && <HeroShatterVideo src={HERO_VIDEO_SRC} />}
+          <div
+            ref={portraitRef}
+            onMouseMove={handlePortraitMouseMove}
+            onMouseLeave={handlePortraitMouseLeave}
+            className="relative w-fit max-w-full select-none"
+            style={{
+              '--lx': `${DEFAULT_LIGHT.x}%`,
+              '--ly': `${DEFAULT_LIGHT.y}%`,
+            }}
+          >
+            {/* Dark low-exposure base silhouette */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={HERO_IMAGE_SRC}
+              alt="Nadil Hesara"
+              draggable={false}
+              className="block h-auto max-h-[80vh] w-auto max-w-full brightness-[0.22] contrast-[1.14] saturate-[0.8]"
+            />
 
-          {videoOk === false && (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[var(--muted)]">
-              <FaVideo className="text-3xl" />
-              <span className="text-xs">Add hero-video.mp4</span>
-            </div>
-          )}
-
-          <div className="pointer-events-none absolute inset-0 bg-black/20" />
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
+            {/* Interactive spotlight layer: focused on face at rest, follows cursor on hover */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={HERO_IMAGE_SRC}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full brightness-[0.95] contrast-[1.08]"
+              style={{
+                maskImage:
+                  'radial-gradient(circle at var(--lx) var(--ly), rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 18%, rgba(0,0,0,0.2) 38%, rgba(0,0,0,0) 60%)',
+                WebkitMaskImage:
+                  'radial-gradient(circle at var(--lx) var(--ly), rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 18%, rgba(0,0,0,0.2) 38%, rgba(0,0,0,0) 60%)',
+              }}
+            />
+          </div>
         </motion.div>
       </div>
     </section>

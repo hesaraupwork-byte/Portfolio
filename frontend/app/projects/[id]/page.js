@@ -30,6 +30,13 @@ export default async function ProjectDetailPage({ params }) {
 
   if (!project) notFound();
 
+  const videoUrls = Array.from(
+    new Set([
+      ...(project.videos || []).map((v) => v.url),
+      project.videoUrl,
+    ].filter(Boolean))
+  );
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <Link
@@ -42,17 +49,20 @@ export default async function ProjectDetailPage({ params }) {
 
       <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-6">
-          {project.videoUrl && (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-2">
+          {videoUrls.map((src, index) => (
+            <div
+              key={`${src}-${index}`}
+              className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-2"
+            >
               {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <video
-                src={project.videoUrl}
+                src={src}
                 controls
                 playsInline
                 className="w-full rounded-xl"
               />
             </div>
-          )}
+          ))}
           <ImageFrame src={project.imageUrl} alt={project.title} />
           {project.images?.map((img) => (
             <ImageFrame key={img.publicId} src={img.url} alt={project.title} />
@@ -75,9 +85,9 @@ export default async function ProjectDetailPage({ params }) {
 
           {project.tags?.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {project.tags.map((tag) => (
+              {project.tags.map((tag, index) => (
                 <span
-                  key={tag}
+                  key={`${tag}-${index}`}
                   className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium"
                 >
                   {tag}

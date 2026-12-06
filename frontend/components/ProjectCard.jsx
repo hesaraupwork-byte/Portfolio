@@ -7,7 +7,10 @@ import { motion } from 'framer-motion';
 const MotionLink = motion.create(Link);
 
 export default function ProjectCard({ project }) {
-  const badges = [project.category, ...(project.tags || [])].filter(Boolean);
+  const badges = Array.from(
+    new Set([project.category, ...(project.tags || [])].filter(Boolean))
+  );
+  const previewVideoUrl = project.videoUrl || project.videos?.[0]?.url;
   const videoRef = useRef(null);
 
   const handleHoverStart = () => {
@@ -43,11 +46,11 @@ export default function ProjectCard({ project }) {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
 
-          {project.videoUrl && (
+          {previewVideoUrl && (
             /* eslint-disable-next-line jsx-a11y/media-has-caption */
             <video
               ref={videoRef}
-              src={project.videoUrl}
+              src={previewVideoUrl}
               muted
               loop
               playsInline
@@ -60,9 +63,9 @@ export default function ProjectCard({ project }) {
 
           {badges.length > 0 && (
             <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5 pr-3">
-              {badges.map((badge) => (
+              {badges.map((badge, index) => (
                 <span
-                  key={badge}
+                  key={`${badge}-${index}`}
                   className="rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm"
                 >
                   {badge}

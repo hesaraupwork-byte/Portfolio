@@ -14,6 +14,10 @@ const projectSchema = new mongoose.Schema(
     },
     videoUrl: { type: String, trim: true },
     videoPublicId: { type: String, trim: true },
+    videos: {
+      type: [{ url: String, publicId: String }],
+      default: [],
+    },
     projectUrl: { type: String, trim: true },
     order: { type: Number, default: 0 },
   },

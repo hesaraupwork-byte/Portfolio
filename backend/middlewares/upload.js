@@ -4,7 +4,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    if (file.fieldname === 'video') {
+    if (file.fieldname === 'video' || file.fieldname === 'videos') {
       if (!file.mimetype.startsWith('video/')) {
         return cb(new Error('Only video files are allowed'));
       }

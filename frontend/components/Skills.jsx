@@ -6,9 +6,9 @@ import { APP_TOOLS, EXTRA_SKILLS } from '@/lib/tools';
 
 function SkillTile({ visual, label }) {
   return (
-    <div className="flex w-32 shrink-0 flex-col items-center gap-2 rounded-xl border border-white/10 px-4 py-6 text-center transition-colors hover:border-[var(--accent)]">
+    <div className="flex shrink-0 items-center gap-3 rounded-xl border border-white/10 px-5 py-3.5 transition-colors hover:border-[var(--accent)]">
       {visual}
-      <span className="text-xs font-medium text-[var(--muted)]">{label}</span>
+      <span className="whitespace-nowrap text-sm font-medium text-[var(--muted)]">{label}</span>
     </div>
   );
 }
@@ -29,7 +29,7 @@ export default function Skills() {
   const track = [...tiles, ...tiles];
 
   return (
-    <section id="skills" className="w-full min-w-0 py-24">
+    <section id="skills" className="w-full min-w-0 py-10 sm:py-12">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}

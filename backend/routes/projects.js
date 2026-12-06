@@ -6,8 +6,9 @@ const adminAuth = require('../middlewares/adminAuth');
 
 const uploadFields = upload.fields([
   { name: 'image', maxCount: 1 },
-  { name: 'gallery', maxCount: 10 },
-  { name: 'video', maxCount: 1 },
+  { name: 'gallery' },
+  { name: 'video' },
+  { name: 'videos' },
 ]);
 
 router.get('/', projectController.getProjects);

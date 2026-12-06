@@ -39,7 +39,7 @@ exports.createProject = async (req, res) => {
   const { title, description, category, tags, projectUrl, order } = req.body;
   const coverFile = req.files?.image?.[0];
   const galleryFiles = req.files?.gallery || [];
-  const videoFile = req.files?.video?.[0];
+  const videoFiles = [...(req.files?.videos || []), ...(req.files?.video || [])];
 
   if (!title || !description) {
     return res.status(400).json({ message: 'Please provide title and description' });
@@ -54,9 +54,11 @@ exports.createProject = async (req, res) => {
     const galleryResults = await Promise.all(
       galleryFiles.map((file) => cloudinary.uploadBuffer(file.buffer))
     );
-    const videoResult = videoFile
-      ? await cloudinary.uploadBuffer(videoFile.buffer, { resource_type: 'video' })
-      : null;
+    const videoResults = await Promise.all(
+      videoFiles.map((file) =>
+        cloudinary.uploadBuffer(file.buffer, { resource_type: 'video' })
+      )
+    );
 
     const project = new Project({
       title,
@@ -68,8 +70,9 @@ exports.createProject = async (req, res) => {
       imageUrl: uploadResult.secure_url,
       imagePublicId: uploadResult.public_id,
       images: galleryResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
-      videoUrl: videoResult?.secure_url,
-      videoPublicId: videoResult?.public_id,
+      videoUrl: videoResults[0]?.secure_url,
+      videoPublicId: videoResults[0]?.public_id,
+      videos: videoResults.map((r) => ({ url: r.secure_url, publicId: r.public_id })),
     });
 
     await project.save();
@@ -87,7 +90,7 @@ exports.updateProject = async (req, res) => {
   const { title, description, category, tags, projectUrl, order } = req.body;
   const coverFile = req.files?.image?.[0];
   const galleryFiles = req.files?.gallery || [];
-  const videoFile = req.files?.video?.[0];
+  const videoFiles = [...(req.files?.videos || []), ...(req.files?.video || [])];
 
   try {
     const project = await Project.findById(req.params.id);
@@ -124,19 +127,24 @@ exports.updateProject = async (req, res) => {
       );
     }
 
-    if (videoFile) {
-      const oldVideoPublicId = project.videoPublicId;
-      const videoResult = await cloudinary.uploadBuffer(videoFile.buffer, {
-        resource_type: 'video',
-      });
-      project.videoUrl = videoResult.secure_url;
-      project.videoPublicId = videoResult.public_id;
-      if (oldVideoPublicId) {
-        await cloudinary.uploader
-          .destroy(oldVideoPublicId, { resource_type: 'video' })
-          .catch((err) => {
-            console.error('Cloudinary Cleanup Error:', err.message);
-          });
+    if (videoFiles.length > 0) {
+      const videoResults = await Promise.all(
+        videoFiles.map((file) =>
+          cloudinary.uploadBuffer(file.buffer, { resource_type: 'video' })
+        )
+      );
+      if (project.videoUrl && project.videos.length === 0) {
+        project.videos.push({
+          url: project.videoUrl,
+          publicId: project.videoPublicId,
+        });
+      }
+      project.videos.push(
+        ...videoResults.map((r) => ({ url: r.secure_url, publicId: r.public_id }))
+      );
+      if (!project.videoUrl) {
+        project.videoUrl = videoResults[0].secure_url;
+        project.videoPublicId = videoResults[0].public_id;
       }
     }
 
@@ -168,13 +176,21 @@ exports.deleteProject = async (req, res) => {
       )
     );
 
-    if (project.videoPublicId) {
-      await cloudinary.uploader
-        .destroy(project.videoPublicId, { resource_type: 'video' })
-        .catch((err) => {
-          console.error('Cloudinary Cleanup Error:', err.message);
-        });
-    }
+    const videoPublicIds = Array.from(
+      new Set([
+        ...(project.videos || []).map((v) => v.publicId),
+        project.videoPublicId,
+      ].filter(Boolean))
+    );
+    await Promise.all(
+      videoPublicIds.map((id) =>
+        cloudinary.uploader
+          .destroy(id, { resource_type: 'video' })
+          .catch((err) => {
+            console.error('Cloudinary Cleanup Error:', err.message);
+          })
+      )
+    );
 
     await project.deleteOne();
     res.json({ message: 'Project deleted' });

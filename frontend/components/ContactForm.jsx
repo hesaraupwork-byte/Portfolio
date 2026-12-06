@@ -75,7 +75,7 @@ export default function ContactForm() {
       ref={sectionRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="mx-auto max-w-6xl px-6 py-24"
+      className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16"
     >
       <div className="grid grid-cols-1 gap-16 lg:grid-cols-2 lg:items-center">
         <div>
@@ -161,19 +161,6 @@ export default function ContactForm() {
               </a>
             ))}
           </motion.div>
-
-          <motion.a
-            style={{ x: iconsX }}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.6, delay: 0.25 }}
-            href="/resume.pdf"
-            download
-            className={`mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-5 py-2 text-xs font-medium ${FILL_HOVER}`}
-          >
-            Download Resume
-          </motion.a>
         </div>
 
         <motion.form
@@ -182,7 +169,7 @@ export default function ContactForm() {
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6, delay: 0.2 }}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-white/[0.02] p-6 backdrop-blur-sm transition-colors hover:border-[var(--accent)]/40 focus-within:border-[var(--accent)]/60 sm:p-8"
         >
           <input
             type="text"

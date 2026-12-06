@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  HiOutlineFilm,
+  HiOutlinePhoto,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 import { projectsAPI } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
 
@@ -12,6 +17,31 @@ const emptyForm = {
   projectUrl: '',
   order: 0,
 };
+
+function FileChips({ files, onRemove }) {
+  if (files.length === 0) return null;
+
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {files.map((item, idx) => (
+        <li
+          key={`${item.name}-${item.size}-${idx}`}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs"
+        >
+          <span className="max-w-[180px] truncate">{item.name}</span>
+          <button
+            type="button"
+            onClick={() => onRemove(idx)}
+            aria-label={`Remove ${item.name}`}
+            className="text-white/60 transition-colors hover:text-red-400"
+          >
+            <HiOutlineXMark className="text-sm" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function ProjectForm({ adminKey, editingProject, onDone, onCancel }) {
   const [form, setForm] = useState(
@@ -28,12 +58,28 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
   );
   const [file, setFile] = useState(null);
   const [galleryFiles, setGalleryFiles] = useState([]);
-  const [videoFile, setVideoFile] = useState(null);
+  const [videoFiles, setVideoFiles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
+
+  const handleAddGallery = (e) => {
+    const picked = Array.from(e.target.files || []);
+    if (picked.length > 0) {
+      setGalleryFiles((prev) => [...prev, ...picked]);
+    }
+    e.target.value = '';
+  };
+
+  const handleAddVideos = (e) => {
+    const picked = Array.from(e.target.files || []);
+    if (picked.length > 0) {
+      setVideoFiles((prev) => [...prev, ...picked]);
+    }
+    e.target.value = '';
   };
 
   const handleSubmit = async (e) => {
@@ -51,7 +97,7 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
       Object.entries(form).forEach(([key, value]) => formData.append(key, value));
       if (file) formData.append('image', file);
       galleryFiles.forEach((f) => formData.append('gallery', f));
-      if (videoFile) formData.append('video', videoFile);
+      videoFiles.forEach((f) => formData.append('videos', f));
 
       const result = editingProject
         ? await projectsAPI.update(editingProject._id, formData, adminKey)
@@ -100,13 +146,13 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
         value={form.category}
         onChange={handleChange}
         required
-        className="rounded-lg border border-black/[.08] bg-transparent px-3 py-2 text-sm dark:border-white/[.145]"
+        className="rounded-lg border border-black/[.08] bg-[#111214] px-3 py-2 text-sm text-[#f2f2f0] [color-scheme:dark] dark:border-white/[.145]"
       >
-        <option value="" disabled>
+        <option value="" disabled className="bg-[#111214] text-[#8a8a86]">
           Select a category
         </option>
         {CATEGORIES.map((cat) => (
-          <option key={cat} value={cat}>
+          <option key={cat} value={cat} className="bg-[#111214] text-[#f2f2f0]">
             {cat}
           </option>
         ))}
@@ -135,41 +181,77 @@ export default function ProjectForm({ adminKey, editingProject, onDone, onCancel
       />
 
       <div>
-        <label className="block text-sm font-medium mb-1">
-          {editingProject ? 'Replace image (optional)' : 'Project image'}
+        <p className="mb-2 text-sm font-medium">
+          {editingProject ? 'Replace cover image (optional)' : 'Cover image'}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-sm font-medium transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">
+            <HiOutlinePhoto className="text-base" />
+            <span>{file ? 'Change Cover Image' : 'Choose Cover Image'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              className="sr-only"
+            />
+          </label>
+          {file && (
+            <FileChips files={[file]} onRemove={() => setFile(null)} />
+          )}
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-medium">
+          Gallery images (unlimited, optional{editingProject ? ' — adds to existing' : ''})
+        </p>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-sm font-medium transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">
+          <HiOutlinePhoto className="text-base" />
+          <span>
+            {galleryFiles.length > 0
+              ? `Add More Images (${galleryFiles.length} selected)`
+              : 'Choose Gallery Images'}
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleAddGallery}
+            className="sr-only"
+          />
         </label>
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
-          className="text-sm"
+        <FileChips
+          files={galleryFiles}
+          onRemove={(idx) =>
+            setGalleryFiles((prev) => prev.filter((_, i) => i !== idx))
+          }
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-1">
-          Gallery images (up to 10, optional{editingProject ? ' — adds to existing' : ''})
+        <p className="mb-2 text-sm font-medium">
+          Project videos (unlimited, optional{editingProject ? ' — adds to existing' : ''})
+        </p>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-sm font-medium transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">
+          <HiOutlineFilm className="text-base" />
+          <span>
+            {videoFiles.length > 0
+              ? `Add More Videos (${videoFiles.length} selected)`
+              : 'Choose Videos'}
+          </span>
+          <input
+            type="file"
+            accept="video/*"
+            multiple
+            onChange={handleAddVideos}
+            className="sr-only"
+          />
         </label>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => setGalleryFiles(Array.from(e.target.files || []).slice(0, 10))}
-          className="text-sm"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1">
-          {editingProject && editingProject.videoUrl
-            ? 'Replace video (optional)'
-            : 'Project video (optional)'}
-        </label>
-        <input
-          type="file"
-          accept="video/*"
-          onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-          className="text-sm"
+        <FileChips
+          files={videoFiles}
+          onRemove={(idx) =>
+            setVideoFiles((prev) => prev.filter((_, i) => i !== idx))
+          }
         />
       </div>
 

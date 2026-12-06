@@ -20,7 +20,7 @@ export default function ProjectsGrid() {
   }, [projects, activeCategory]);
 
   return (
-    <section id="projects" className="w-full min-w-0 py-24">
+    <section id="projects" className="w-full min-w-0 py-10 sm:py-12">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -37,9 +37,13 @@ export default function ProjectsGrid() {
         <div className="panel-notch bottom-0 left-0 rotate-180" />
 
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-36 sm:px-12 sm:pt-10 sm:pb-40">
-          <h2 className="font-extrabold tracking-tight text-black uppercase">
-            <span className="block text-2xl sm:text-3xl">selected</span>
-            <span className="block text-5xl sm:text-7xl">projects</span>
+          <h2 className="flex items-baseline gap-2.5 whitespace-nowrap font-extrabold leading-none tracking-tight uppercase sm:gap-4">
+            <span className="text-[clamp(1.15rem,3.8vw,2.6rem)] text-black">
+              selected
+            </span>
+            <span className="text-[clamp(1.85rem,7vw,4.5rem)] text-[var(--accent)]">
+              projects
+            </span>
           </h2>
 
           {loading && <p className="mt-12 text-sm text-black/70">Loading projects…</p>}
@@ -72,7 +76,7 @@ export default function ProjectsGrid() {
 
               <motion.div
                 layout
-                className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+                className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3 lg:gap-6"
               >
                 <AnimatePresence mode="popLayout">
                   {filtered.map((project) => (

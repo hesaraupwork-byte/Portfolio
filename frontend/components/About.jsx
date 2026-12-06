@@ -1,15 +1,62 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import PlaceholderPhoto from './PlaceholderPhoto';
-import AppBadge from './AppBadge';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  HiOutlineArrowDownTray,
+  HiOutlineArrowUpRight,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+  HiOutlineComputerDesktop,
+  HiOutlineFilm,
+  HiOutlineMapPin,
+  HiOutlinePaintBrush,
+  HiOutlineSparkles,
+} from 'react-icons/hi2';
 import Timeline from './Timeline';
-import { APP_TOOLS, EXTRA_SKILLS } from '@/lib/tools';
 import { EXPERIENCE, EDUCATION } from '@/lib/resumeData';
+import { FILL_HOVER } from '@/lib/hoverFill';
+
+const ABOUT_PHOTOS = [
+  { src: '/about/photo-1.jpg', position: 'object-center' },
+  { src: '/about/photo-2.jpg', position: 'object-[center_18%]' },
+  { src: '/about/photo-3.jpg', position: 'object-top' },
+];
+
+const CORE_SERVICES = [
+  {
+    icon: HiOutlineSparkles,
+    title: 'Brand Identity',
+    desc: 'Logos, visual systems & brand guidelines',
+  },
+  {
+    icon: HiOutlinePaintBrush,
+    title: 'Social Media Design',
+    desc: 'Campaign visuals & scroll-stopping posts',
+  },
+  {
+    icon: HiOutlineFilm,
+    title: 'Motion & Video',
+    desc: 'Logo animation & dynamic video editing',
+  },
+  {
+    icon: HiOutlineComputerDesktop,
+    title: 'UI & Digital Visuals',
+    desc: 'Modern interfaces & digital media assets',
+  },
+];
 
 export default function About() {
+  const [photoIndex, setPhotoIndex] = useState(0);
+
+  const currentPhoto = ABOUT_PHOTOS[photoIndex];
+  const prevPhoto = () =>
+    setPhotoIndex((i) => (i - 1 + ABOUT_PHOTOS.length) % ABOUT_PHOTOS.length);
+  const nextPhoto = () =>
+    setPhotoIndex((i) => (i + 1) % ABOUT_PHOTOS.length);
+
   return (
-    <section id="about" className="mx-auto max-w-6xl px-6 py-24">
+    <section id="about" className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-14">
       <motion.h2
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -21,48 +68,106 @@ export default function About() {
         <span className="text-[var(--accent)]">me</span>
       </motion.h2>
 
-      <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+        {/* Interactive Photo Switcher Card */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-3"
+          className="lg:col-span-5"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/about/photo-1.jpg"
-            alt="Nadil Hesara"
-            className="h-full w-full rounded-2xl rounded-tr-[48px] object-cover"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/about/photo-3.jpg"
-            alt="Nadil Hesara"
-            className="row-span-2 h-full w-full rounded-2xl object-cover"
-          />
-          <img
-            src="/about/photo-2.jpg"
-            alt="Nadil Hesara"
-            className="h-full w-full rounded-2xl rounded-tr-[48px] object-cover object-[center_18%]"
-          />
+          <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-colors duration-300 hover:border-[var(--accent)]/40">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={currentPhoto.src}
+                src={currentPhoto.src}
+                alt="Nadil Hesara"
+                initial={{ opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35 }}
+                className={`h-full w-full object-cover ${currentPhoto.position}`}
+              />
+            </AnimatePresence>
+
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25" />
+
+            {/* Floating Agency Badge */}
+            <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_8px_#39FF14]" />
+              <span className="text-xs font-medium text-[var(--foreground)]">
+                Founder — Nax Marketing Agency
+              </span>
+            </div>
+
+            {/* Bottom Location + Photo Controls */}
+            <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 text-xs text-[var(--foreground)] backdrop-blur-md">
+                <HiOutlineMapPin className="shrink-0 text-sm text-[var(--accent)]" />
+                <span>Mount Lavinia, LK</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={prevPhoto}
+                  aria-label="Previous photo"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-sm text-[var(--foreground)] backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <HiOutlineChevronLeft />
+                </button>
+                <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 py-2 backdrop-blur-md">
+                  {ABOUT_PHOTOS.map((photo, idx) => (
+                    <button
+                      key={photo.src}
+                      type="button"
+                      onClick={() => setPhotoIndex(idx)}
+                      aria-label={`View photo ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === photoIndex
+                          ? 'w-5 bg-[var(--accent)]'
+                          : 'w-1.5 bg-white/40 hover:bg-white/70'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={nextPhoto}
+                  aria-label="Next photo"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-sm text-[var(--foreground)] backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <HiOutlineChevronRight />
+                </button>
+              </div>
+            </div>
+          </div>
         </motion.div>
 
+        {/* Bio, Core Services & CTAs */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
+          className="flex flex-col lg:col-span-7"
         >
-          <p className="text-lg leading-relaxed text-[var(--muted)]">
-            I&apos;m {' '}
-            <strong className="font-semibold text-[var(--foreground)]">
-              Nadil Hesara,
-            </strong>{' '}
-            a passionate Graphic Designer and Digital Artist specializing in creative visual design, branding, social media content, vector illustrations, and photo manipulation. I combine creativity and attention to detail to transform ideas into engaging, professional visuals that make an impact.
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--accent)]">
+            Designing visuals that stop the scroll &amp; build brands
           </p>
 
-          <p className="mt-6 text-lg leading-relaxed text-[var(--muted)]">
+          <p className="mt-4 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+            I&apos;m{' '}
+            <strong className="font-semibold text-[var(--foreground)]">
+              Nadil Hesara
+            </strong>
+            , a Graphic Designer and Digital Artist focused on creative visual
+            design, branding, social media content, vector illustration, and
+            photo manipulation.
+          </p>
+
+          <p className="mt-3 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
             My work spans from{' '}
             <strong className="font-semibold text-[var(--foreground)]">
               logo animation
@@ -70,28 +175,54 @@ export default function About() {
             to{' '}
             <strong className="font-semibold text-[var(--foreground)]">
               social media marketing
-            </strong>{' '}
-             I&apos;m also the owner of{' '}
+            </strong>
+            . I&apos;m also the owner of{' '}
             <strong className="font-semibold text-[var(--foreground)]">
               Nax Marketing Agency
             </strong>
-            . I care about clean typography, thoughtful color, and design
-            that actually solves a problem for the people using it.
+            , combining clean typography and thoughtful color to craft visuals
+            that make an impact.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            {APP_TOOLS.filter((tool) => tool.label !== 'Pr' && tool.label !== 'Ae').map((tool) => (
-              <AppBadge key={tool.label} label={tool.label} size="sm" />
-            ))}
-            {EXTRA_SKILLS.map(({ icon: Icon, label }) => (
-              <span
-                key={label}
-                title={label}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-xs text-black"
+          {/* Core Services Grid */}
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {CORE_SERVICES.map(({ icon: Icon, title, desc }) => (
+              <div
+                key={title}
+                className="group flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 transition-colors duration-300 hover:border-[var(--accent)]/50 hover:bg-white/[0.04]"
               >
-                <Icon />
-              </span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-lg text-[var(--accent)] transition-colors group-hover:bg-[var(--accent)] group-hover:text-black">
+                  <Icon />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                    {title}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">
+                    {desc}
+                  </p>
+                </div>
+              </div>
             ))}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="mt-7 flex flex-nowrap items-center gap-2 sm:gap-3">
+            <a
+              href="#contact"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3 py-2.5 text-[11px] font-extrabold text-black transition-transform hover:scale-105 min-[380px]:text-xs sm:flex-none sm:gap-2 sm:px-6 sm:py-3 sm:text-sm"
+            >
+              <span>Let&apos;s Work Together</span>
+              <HiOutlineArrowUpRight className="shrink-0 text-sm sm:text-base" />
+            </a>
+            <a
+              href="/resume.pdf"
+              download
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 px-3 py-2.5 text-[11px] font-medium min-[380px]:text-xs sm:flex-none sm:gap-2 sm:px-6 sm:py-3 sm:text-sm ${FILL_HOVER}`}
+            >
+              <HiOutlineArrowDownTray className="shrink-0 text-sm sm:text-base" />
+              <span>Download Resume</span>
+            </a>
           </div>
         </motion.div>
       </div>

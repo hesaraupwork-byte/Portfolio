@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FILL_HOVER } from '@/lib/hoverFill';
 
 const LINKS = [
@@ -11,12 +11,13 @@ const LINKS = [
   { href: '#contact', label: 'Contact' },
 ];
 
-const MOBILE_LINKS = [
+const MOBILE_TOP_LINKS = [
   { href: '#home', label: 'Home' },
   { href: '#about', label: 'About Me' },
   { href: '#projects', label: 'Projects' },
-  { href: '#contact', label: "Let's Talk" },
 ];
+
+const MOBILE_BOTTOM_LINK = { href: '#contact', label: 'Contact Me' };
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -128,45 +129,89 @@ export default function Navbar() {
         </nav>
       </div>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[var(--background)] sm:hidden">
-          <div className="flex items-center justify-between px-6 py-4">
-            <a
-              href="#home"
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              key="mobile-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
               onClick={() => setOpen(false)}
-              className="text-lg font-semibold tracking-tight"
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm sm:hidden"
+            />
+            <motion.aside
+              key="mobile-drawer"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="fixed inset-y-0 left-0 z-50 flex w-[78%] max-w-xs flex-col border-r border-white/10 bg-[var(--background)] sm:hidden"
             >
-              Nadil <span className="text-[var(--accent)]">Hesara</span>
-            </a>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close menu"
-              className={`flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-lg ${FILL_HOVER}`}
-            >
-              ✕
-            </button>
-          </div>
-
-          <ul className="flex flex-1 flex-col justify-center gap-5 px-6 pb-20">
-            {MOBILE_LINKS.map((link) => (
-              <li key={link.href}>
+              <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
                 <a
-                  href={link.href}
+                  href="#home"
                   onClick={() => setOpen(false)}
-                  className={`text-glitch block text-4xl font-extrabold tracking-tight uppercase ${
-                    activeHref === link.href
-                      ? 'text-[var(--accent)]'
-                      : 'text-[var(--foreground)]'
-                  }`}
+                  className="text-lg font-semibold tracking-tight"
                 >
-                  {link.label}
+                  Nadil <span className="text-[var(--accent)]">Hesara</span>
                 </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close menu"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-lg ${FILL_HOVER}`}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <ul className="flex flex-1 flex-col gap-1 px-6 py-6">
+                {MOBILE_TOP_LINKS.map((link, index) => (
+                  <motion.li
+                    key={link.href}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.25, delay: 0.06 + index * 0.05 }}
+                  >
+                    <a
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      className={`block py-2.5 text-sm font-semibold tracking-wide uppercase transition-colors min-[400px]:text-base ${
+                        activeHref === link.href
+                          ? 'text-[var(--accent)]'
+                          : 'text-[var(--foreground)] hover:text-[var(--accent)]'
+                      }`}
+                    >
+                      {link.label}
+                    </a>
+                  </motion.li>
+                ))}
+
+                <motion.li
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: 0.2 }}
+                  className="mt-auto border-t border-white/10 pt-4"
+                >
+                  <a
+                    href={MOBILE_BOTTOM_LINK.href}
+                    onClick={() => setOpen(false)}
+                    className={`block py-2 text-sm font-semibold tracking-wide uppercase transition-colors min-[400px]:text-base ${
+                      activeHref === MOBILE_BOTTOM_LINK.href
+                        ? 'text-[var(--accent)]'
+                        : 'text-[var(--foreground)] hover:text-[var(--accent)]'
+                    }`}
+                  >
+                    {MOBILE_BOTTOM_LINK.label}
+                  </a>
+                </motion.li>
+              </ul>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
