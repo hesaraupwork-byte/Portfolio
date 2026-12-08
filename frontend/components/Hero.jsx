@@ -11,59 +11,63 @@ const DEFAULT_LIGHT = { x: 42, y: 36 };
 
 const HeroScene = dynamic(() => import('./HeroScene'), { ssr: false });
 
-async function hasWebGL() {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
-
-    const { WebGLRenderer } = await import('three');
-    const renderer = new WebGLRenderer({ canvas, failIfMajorPerformanceCaveat: true });
-    const ok = !!renderer.getContext();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 export default function Hero() {
-  const [canRender3D, setCanRender3D] = useState(false);
+  const sectionRef = useRef(null);
   const portraitRef = useRef(null);
   const lightTargetRef = useRef({ ...DEFAULT_LIGHT });
   const lightCurrentRef = useRef({ ...DEFAULT_LIGHT });
+  const rafIdRef = useRef(0);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-    hasWebGL().then((ok) => {
-      if (!cancelled) setCanRender3D(ok);
-    });
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsHeroVisible(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    observer.observe(section);
+
     return () => {
-      cancelled = true;
+      observer.disconnect();
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
   }, []);
 
-  useEffect(() => {
-    let rafId;
+  const startSpotlightLoop = () => {
+    if (rafIdRef.current) return;
 
     const tick = () => {
       const cur = lightCurrentRef.current;
       const target = lightTargetRef.current;
-      cur.x += (target.x - cur.x) * 0.14;
-      cur.y += (target.y - cur.y) * 0.14;
+      const dx = target.x - cur.x;
+      const dy = target.y - cur.y;
+
+      if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+        cur.x = target.x;
+        cur.y = target.y;
+        if (portraitRef.current) {
+          portraitRef.current.style.setProperty('--lx', `${cur.x.toFixed(2)}%`);
+          portraitRef.current.style.setProperty('--ly', `${cur.y.toFixed(2)}%`);
+        }
+        rafIdRef.current = 0;
+        return;
+      }
+
+      cur.x += dx * 0.14;
+      cur.y += dy * 0.14;
 
       if (portraitRef.current) {
         portraitRef.current.style.setProperty('--lx', `${cur.x.toFixed(2)}%`);
         portraitRef.current.style.setProperty('--ly', `${cur.y.toFixed(2)}%`);
       }
 
-      rafId = requestAnimationFrame(tick);
+      rafIdRef.current = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, []);
+    rafIdRef.current = requestAnimationFrame(tick);
+  };
 
   const handlePortraitMouseMove = (e) => {
     const el = portraitRef.current;
@@ -72,26 +76,27 @@ export default function Hero() {
     const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
     const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
     lightTargetRef.current = { x, y };
+    startSpotlightLoop();
   };
 
   const handlePortraitMouseLeave = () => {
     lightTargetRef.current = { ...DEFAULT_LIGHT };
+    startSpotlightLoop();
   };
 
   return (
     <section
       id="home"
-      className="relative flex min-h-screen items-center overflow-hidden px-6 pt-20 pb-4"
+      ref={sectionRef}
+      className="relative z-0 flex min-h-screen items-center overflow-hidden px-6 pt-20 pb-4"
     >
-      {canRender3D && (
-        <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-full opacity-70 lg:w-1/2">
-          <WebGLErrorBoundary>
-            <HeroScene />
-          </WebGLErrorBoundary>
-        </div>
-      )}
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-0 h-full min-h-screen w-full opacity-70 lg:w-1/2">
+        <WebGLErrorBoundary>
+          <HeroScene active={isHeroVisible} />
+        </WebGLErrorBoundary>
+      </div>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div className="relative flex flex-col items-center gap-6 text-center lg:items-start lg:text-left">
           <motion.p
             initial={{ opacity: 0, y: 12 }}

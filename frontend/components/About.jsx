@@ -153,11 +153,11 @@ export default function About() {
           transition={{ duration: 0.6, delay: 0.15 }}
           className="flex flex-col lg:col-span-7"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--accent)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)] sm:text-xs sm:tracking-[0.25em]">
             Designing visuals that stop the scroll &amp; build brands
           </p>
 
-          <p className="mt-4 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+          <p className="mt-4 text-justify text-sm leading-relaxed text-[var(--muted)] hyphens-auto sm:text-base">
             I&apos;m{' '}
             <strong className="font-semibold text-[var(--foreground)]">
               Nadil Hesara
@@ -167,7 +167,7 @@ export default function About() {
             photo manipulation.
           </p>
 
-          <p className="mt-3 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+          <p className="mt-3 text-justify text-sm leading-relaxed text-[var(--muted)] hyphens-auto sm:text-base">
             My work spans from{' '}
             <strong className="font-semibold text-[var(--foreground)]">
               logo animation

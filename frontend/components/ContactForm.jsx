@@ -169,7 +169,7 @@ export default function ContactForm() {
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.6, delay: 0.2 }}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-white/[0.02] p-6 backdrop-blur-sm transition-colors hover:border-[var(--accent)]/40 focus-within:border-[var(--accent)]/60 sm:p-8"
+          className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-[#0b0c0e]/90 p-6 transition-colors hover:border-[var(--accent)]/40 focus-within:border-[var(--accent)]/60 sm:p-8"
         >
           <input
             type="text"

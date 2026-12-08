@@ -34,12 +34,13 @@ function DistortedShape() {
   );
 }
 
-export default function HeroScene() {
+export default function HeroScene({ active = true }) {
   return (
     <Canvas
+      frameloop={active ? 'always' : 'never'}
       camera={{ position: [0, 0, 5], fov: 45 }}
       dpr={[1, 1.5]}
-      gl={{ alpha: true, antialias: true }}
+      gl={{ alpha: true, antialias: true, failIfMajorPerformanceCaveat: false }}
     >
       <ambientLight intensity={0.6} />
       <pointLight position={[5, 5, 5]} intensity={1.2} color="#d6ff3f" />

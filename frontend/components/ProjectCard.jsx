@@ -43,6 +43,8 @@ export default function ProjectCard({ project }) {
           <img
             src={project.imageUrl}
             alt={project.title}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
 
@@ -54,7 +56,7 @@ export default function ProjectCard({ project }) {
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="none"
               className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
             />
           )}
@@ -66,7 +68,7 @@ export default function ProjectCard({ project }) {
               {badges.map((badge, index) => (
                 <span
                   key={`${badge}-${index}`}
-                  className="rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm"
+                  className="rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-medium text-white"
                 >
                   {badge}
                 </span>

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Your Name — Graphic Designer Portfolio",
+  title: "HesaraNH",
   description: "Portfolio of Your Name, a graphic designer specializing in branding, illustration, and UI design.",
 };
 

@@ -46,7 +46,7 @@ export default function Skills() {
         }}
       >
         <motion.div
-          className="flex w-max gap-3"
+          className="flex w-max gap-3 will-change-transform"
           animate={{ x: ['-50%', '0%'] }}
           transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
         >
