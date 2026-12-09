@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "HesaraNH",
-  description: "Portfolio of Your Name, a graphic designer specializing in branding, illustration, and UI design.",
+  title: "Nadil Rathnayake",
+  description: "Portfolio of Nadil Rathnayake, a graphic designer specializing in branding, illustration, and UI design.",
 };
 
 export default function RootLayout({ children }) {
